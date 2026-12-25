@@ -67,11 +67,12 @@ data class LudoUiState(
     val bonusRollsRemaining: Int = 0,
     val tokens: List<TokenState> = createInitialTokens(PlayerColor.entries.take(4)),
     val selectedTheme: FestivalTheme = FestivalTheme.AUTO,
-    val statusMessage: String = "Roll 5 or 6 to bring a token out!",
+    val statusMessage: String = "Press Start to begin the game!",
     val winners: List<PlayerColor> = emptyList(),
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
     val showTutorial: Boolean = true,
+    val isGameStarted: Boolean = false,
     val celebrationEvent: CelebrationEvent? = null
 ) {
     val currentSeatType: SeatType

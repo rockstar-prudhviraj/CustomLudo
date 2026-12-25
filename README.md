@@ -5,15 +5,15 @@
 **A vibrant, customizable Android Ludo game built 100% in Kotlin & Jetpack Compose — featuring 2–6 players, 5-token house rules, smart AI bots, synthesized SFX & music, festival themes, and animated rainbow borders.**
 
 [![Latest Release](https://img.shields.io/github/v/release/rockstar-prudhviraj/PrudhviLudo?style=for-the-badge&color=FFD54F&labelColor=0A2463&logo=android)](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-00E676?style=for-the-badge&labelColor=0A2463&logo=android)](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/download/v1.2/PrudhviLudo-v1.2.apk)
+[![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-00E676?style=for-the-badge&labelColor=0A2463&logo=android)](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/download/v1.3/PrudhviLudo-v1.3.apk)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-AA00FF?style=for-the-badge&labelColor=0A2463&logo=kotlin)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-2979FF?style=for-the-badge&labelColor=0A2463&logo=jetpackcompose)](https://developer.android.com/compose)
 [![Stars](https://img.shields.io/github/stars/rockstar-prudhviraj/PrudhviLudo?style=for-the-badge&color=FF4081&labelColor=0A2463)](https://github.com/rockstar-prudhviraj/PrudhviLudo/stargazers)
 
 <br/>
 
-<a href="https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/download/v1.2/PrudhviLudo-v1.2.apk">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20APK-v1.2-FF1744?style=for-the-badge" alt="Download APK"/>
+<a href="https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/download/v1.3/PrudhviLudo-v1.3.apk">
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20APK-v1.3-FF1744?style=for-the-badge" alt="Download APK"/>
 </a>
 
 <br/><br/>
@@ -32,6 +32,7 @@
 - **👑 Custom Names & Avatar Emblems** — Tap any player card to rename players (up to 14 characters), pick from 10 emoji emblems (`👑 🔥 ⚡ 🦁 🚀 🎯 🌟 💎 🐉 🎲`), and track live capture counts (`⚔`)
 - **🎵 Zero-Asset Synthesized Audio** — Real-time `AudioTrack` sound effects (dice rattle, unlock, move, capture, home reached, bonus roll, forfeit, victory) + seamless looping background music with independent **Music** and **SFX** toggles (auto-pauses when backgrounded)
 - **🎉 Seasonal & Festival Themes** — Auto-detects or lets you pick **Auto**, **Noel**, **New Year**, **Holi**, and **Diwali** palettes
+- **▶ Start & ■ Stop Controls** — Start, pause/resume, or restart games cleanly right from the dice dock
 - **📖 Interactive Startup Tutorial** — 5-step guided rules walkthrough shown on every app startup (and reopenable anytime via **? Tutorial**)
 - **⚡ Lightweight & Offline** — No ads, no accounts, no internet required, no external audio assets — works on **Android 7.0+ (API 24+)**
 
@@ -52,7 +53,7 @@
 
 ## 📲 Download & Install
 
-1. Download **[PrudhviLudo-v1.2.apk](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/download/v1.2/PrudhviLudo-v1.2.apk)** from the [Releases page](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/tag/v1.2).
+1. Download **[PrudhviLudo-v1.3.apk](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/download/v1.3/PrudhviLudo-v1.3.apk)** from the [Releases page](https://github.com/rockstar-prudhviraj/PrudhviLudo/releases/tag/v1.3).
 2. Open the APK on your Android phone (Android 7.0 / API 24 or higher).
 3. Allow **"Install unknown apps"** if prompted, then tap **Install**.
 

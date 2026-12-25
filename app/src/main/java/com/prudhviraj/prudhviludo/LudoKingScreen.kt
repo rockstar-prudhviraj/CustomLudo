@@ -209,7 +209,11 @@ fun LudoKingScreen(
         }
     }
 
-    val activeHumanLegalIds = if (state.isCurrentTurnBot) emptySet() else legalTokenIds
+    val activeHumanLegalIds = if (!state.isGameStarted || state.showTutorial || state.isCurrentTurnBot) {
+        emptySet()
+    } else {
+        legalTokenIds
+    }
     val gameOver = state.activePlayers.isNotEmpty() &&
         state.winners.size >= (state.activePlayers.size - 1).coerceAtLeast(1)
 
@@ -439,7 +443,9 @@ fun LudoKingScreen(
             }
 
             // Glossy Prudhvi Ludo Dice & Turn Control Dock
-            val canRoll = !state.isRolling && !state.hasRolledThisTurn && !state.isCurrentTurnBot && !gameOver
+            val canRoll = state.isGameStarted && !state.showTutorial && !state.isRolling && !state.hasRolledThisTurn && !state.isCurrentTurnBot && !gameOver
+            val canStart = !state.isGameStarted || gameOver
+            val canStop = state.isGameStarted && !gameOver
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -455,6 +461,53 @@ fun LudoKingScreen(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    // Start & Stop Game Buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = { viewModel.startGame() },
+                            enabled = canStart,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF00C853),
+                                contentColor = Color(0xFF052E16),
+                                disabledContainerColor = Color.White.copy(alpha = 0.12f),
+                                disabledContentColor = Color.White.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                        ) {
+                            Text(
+                                text = "▶ Start Game",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Button(
+                            onClick = { viewModel.stopGame() },
+                            enabled = canStop,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFE53935),
+                                contentColor = Color.White,
+                                disabledContainerColor = Color.White.copy(alpha = 0.12f),
+                                disabledContentColor = Color.White.copy(alpha = 0.4f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                        ) {
+                            Text(
+                                text = "■ Stop Game",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -526,6 +579,7 @@ fun LudoKingScreen(
                             Text(
                                 text = when {
                                     gameOver -> "DONE"
+                                    !state.isGameStarted -> "PAUSED"
                                     state.isRolling -> "..."
                                     else -> "ROLL"
                                 },

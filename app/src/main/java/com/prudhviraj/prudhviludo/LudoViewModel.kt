@@ -82,6 +82,66 @@ class LudoViewModel : ViewModel() {
         scheduleBotTurnIfNeeded()
     }
 
+    fun startGame() {
+        val current = _uiState.value
+        val firstPlayer = current.activePlayers.firstOrNull() ?: return
+
+        if (isGameOver(current)) {
+            cancelTurnJob()
+            soundManager.playBonusRoll()
+            _uiState.value = LudoUiState(
+                playerCount = current.playerCount,
+                activePlayers = current.activePlayers,
+                seatTypes = current.seatTypes,
+                playerNames = current.playerNames,
+                playerAvatars = current.playerAvatars,
+                currentTurn = firstPlayer,
+                tokens = createInitialTokens(current.activePlayers),
+                selectedTheme = current.selectedTheme,
+                soundEnabled = current.soundEnabled,
+                musicEnabled = current.musicEnabled,
+                showTutorial = false,
+                isGameStarted = true,
+                statusMessage = "New game started! ${current.playerName(firstPlayer)}'s turn.",
+            )
+            scheduleBotTurnIfNeeded()
+            return
+        }
+
+        if (current.isGameStarted) return
+
+        val actor = current.playerName(current.currentTurn)
+        val hasProgress = current.hasRolledThisTurn ||
+            current.winners.isNotEmpty() ||
+            current.captures.isNotEmpty() ||
+            current.tokens.any { it.progress >= 0 }
+        val message = when {
+            current.hasRolledThisTurn -> "Game resumed! $actor rolled ${current.diceValue}. Pick a token."
+            hasProgress -> "Game resumed! $actor's turn."
+            else -> "Game started! $actor's turn — roll 5 or 6 to unlock!"
+        }
+        soundManager.playBonusRoll()
+        _uiState.value = current.copy(
+            showTutorial = false,
+            isGameStarted = true,
+            isRolling = false,
+            statusMessage = message,
+        )
+        scheduleBotTurnIfNeeded()
+    }
+
+    fun stopGame() {
+        val current = _uiState.value
+        if (!current.isGameStarted && !current.isRolling) return
+
+        cancelTurnJob()
+        _uiState.value = current.copy(
+            isGameStarted = false,
+            isRolling = false,
+            statusMessage = "Game stopped. Press Start to resume.",
+        )
+    }
+
     fun setPlayerCount(count: Int) {
         val clamped = count.coerceIn(2, 6)
         val players = PlayerColor.entries.take(clamped)
@@ -104,9 +164,9 @@ class LudoViewModel : ViewModel() {
             soundEnabled = _uiState.value.soundEnabled,
             musicEnabled = _uiState.value.musicEnabled,
             showTutorial = _uiState.value.showTutorial,
-            statusMessage = "$clamped-player game ready. Tap any player card to rename!"
+            isGameStarted = false,
+            statusMessage = "$clamped-player game ready. Press Start to begin!"
         )
-        scheduleBotTurnIfNeeded()
     }
 
     fun setSeatType(color: PlayerColor, seatType: SeatType) {
@@ -189,14 +249,14 @@ class LudoViewModel : ViewModel() {
             soundEnabled = current.soundEnabled,
             musicEnabled = current.musicEnabled,
             showTutorial = current.showTutorial,
-            statusMessage = "Board reset. ${current.playerName(firstPlayer)}'s turn."
+            isGameStarted = false,
+            statusMessage = "Board reset. Press Start to begin!"
         )
-        scheduleBotTurnIfNeeded()
     }
 
     fun rollDice(fromBot: Boolean = false) {
         val current = _uiState.value
-        if (current.showTutorial || current.isRolling || current.hasRolledThisTurn || isGameOver(current)) return
+        if (!current.isGameStarted || current.showTutorial || current.isRolling || current.hasRolledThisTurn || isGameOver(current)) return
         if (!fromBot && current.isCurrentTurnBot) return
 
         val turnOwner = current.currentTurn
@@ -278,7 +338,7 @@ class LudoViewModel : ViewModel() {
 
     fun moveToken(tokenId: Int, fromBot: Boolean = false) {
         val current = _uiState.value
-        if (current.showTutorial || current.isRolling || !current.hasRolledThisTurn || isGameOver(current)) return
+        if (!current.isGameStarted || current.showTutorial || current.isRolling || !current.hasRolledThisTurn || isGameOver(current)) return
         if (!fromBot && current.isCurrentTurnBot) return
 
         val legalIds = movableTokenIds(current, current.diceValue)
@@ -378,7 +438,7 @@ class LudoViewModel : ViewModel() {
             soundManager.playBonusRoll()
         }
 
-        _uiState.value = current.copy(
+        val nextState = current.copy(
             tokens = updatedTokens,
             captures = updatedCaptures,
             winners = updatedWinners,
@@ -389,6 +449,11 @@ class LudoViewModel : ViewModel() {
             celebrationEvent = newCelebration,
             statusMessage = status
         )
+        _uiState.value = if (isGameOver(nextState)) {
+            nextState.copy(isGameStarted = false)
+        } else {
+            nextState
+        }
         scheduleBotTurnIfNeeded()
     }
 
@@ -421,7 +486,7 @@ class LudoViewModel : ViewModel() {
 
     private fun scheduleBotTurnIfNeeded() {
         val state = _uiState.value
-        if (state.showTutorial || state.activePlayers.isEmpty() || isGameOver(state)) return
+        if (!state.isGameStarted || state.showTutorial || state.activePlayers.isEmpty() || isGameOver(state)) return
         if (!state.isCurrentTurnBot || state.isRolling) return
 
         cancelTurnJob()
@@ -431,7 +496,7 @@ class LudoViewModel : ViewModel() {
             if (!state.hasRolledThisTurn) {
                 delay(550.milliseconds)
                 val latest = _uiState.value
-                if (latest.isCurrentTurnBot && latest.currentTurn == turnOwner && !latest.hasRolledThisTurn && !latest.isRolling) {
+                if (latest.isGameStarted && !latest.showTutorial && latest.isCurrentTurnBot && latest.currentTurn == turnOwner && !latest.hasRolledThisTurn && !latest.isRolling) {
                     rollDice(fromBot = true)
                 }
             } else {
@@ -439,7 +504,7 @@ class LudoViewModel : ViewModel() {
                 if (legalIds.isNotEmpty()) {
                     delay(450.milliseconds)
                     val latest = _uiState.value
-                    if (latest.isCurrentTurnBot && latest.currentTurn == turnOwner && latest.hasRolledThisTurn && !latest.isRolling) {
+                    if (latest.isGameStarted && !latest.showTutorial && latest.isCurrentTurnBot && latest.currentTurn == turnOwner && latest.hasRolledThisTurn && !latest.isRolling) {
                         val chosenId = LudoBotAi.chooseTokenId(latest, latest.diceValue) ?: legalIds.random()
                         moveToken(chosenId, fromBot = true)
                     }
