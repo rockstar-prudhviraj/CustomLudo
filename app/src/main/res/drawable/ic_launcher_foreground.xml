@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 4-color Ludo base bar under the crown -->
+    <path android:fillColor="#E53935" android:pathData="M26,70h14v10h-14z" />
+    <path android:fillColor="#43A047" android:pathData="M40,70h14v10h-14z" />
+    <path android:fillColor="#FDD835" android:pathData="M54,70h14v10h-14z" />
+    <path android:fillColor="#1E88E5" android:pathData="M68,70h14v10h-14z" />
+
+    <!-- Royal Gold Crown silhouette -->
+    <path
+        android:fillColor="#FACC15"
+        android:strokeColor="#FFFBEB"
+        android:strokeWidth="1.5"
+        android:pathData="M26,70 L22,38 L39,52 L54,28 L69,52 L86,38 L82,70 Z" />
+
+    <!-- Jewel accents on spires -->
+    <path android:fillColor="#E53935" android:pathData="M23,36A3,3 0 1,0 23,42A3,3 0 1,0 23,36z" />
+    <path android:fillColor="#38BDF8" android:pathData="M54,24A3.5,3.5 0 1,0 54,31A3.5,3.5 0 1,0 54,24z" />
+    <path android:fillColor="#4ADE80" android:pathData="M85,36A3,3 0 1,0 85,42A3,3 0 1,0 85,36z" />
+
+    <!-- Center King medallion -->
+    <path
+        android:fillColor="#0F172A"
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="2"
+        android:pathData="M54,50A9,9 0 1,0 54,68A9,9 0 1,0 54,50z" />
+
+    <!-- Mini 6-pip die badge (bottom-right) -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="1.5"
+        android:pathData="M66,64 L84,64 A4,4 0 0,1 88,68 L88,84 A4,4 0 0,1 84,88 L68,88 A4,4 0 0,1 64,84 L64,68 A4,4 0 0,1 66,64 Z" />
+    <path android:fillColor="#0F172A" android:pathData="M70,70h2.5v2.5h-2.5z M75,70h2.5v2.5h-2.5z M80,70h2.5v2.5h-2.5z M70,79.5h2.5v2.5h-2.5z M75,79.5h2.5v2.5h-2.5z M80,79.5h2.5v2.5h-2.5z" />
+</vector>
