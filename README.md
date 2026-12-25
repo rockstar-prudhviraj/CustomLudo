@@ -18,7 +18,7 @@
 
 <br/><br/>
 
-<img src="docs/preview.png" alt="Prudhvi Ludo Gameplay Preview" width="320" />
+<img src="docs/preview-v2.0.png" alt="Prudhvi Ludo v2.0 Home Hub Preview" width="320" />
 
 </div>
 
