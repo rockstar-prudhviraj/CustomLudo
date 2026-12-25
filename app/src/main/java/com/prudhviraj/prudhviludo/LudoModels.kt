@@ -71,6 +71,7 @@ data class LudoUiState(
     val winners: List<PlayerColor> = emptyList(),
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
+    val showTutorial: Boolean = true,
     val celebrationEvent: CelebrationEvent? = null
 ) {
     val currentSeatType: SeatType

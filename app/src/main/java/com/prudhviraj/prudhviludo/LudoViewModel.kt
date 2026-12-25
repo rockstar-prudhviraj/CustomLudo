@@ -68,6 +68,20 @@ class LudoViewModel : ViewModel() {
         musicPlayer.resume()
     }
 
+    fun showTutorial() {
+        cancelTurnJob()
+        _uiState.value = _uiState.value.copy(
+            showTutorial = true,
+            isRolling = false,
+        )
+    }
+
+    fun dismissTutorial() {
+        if (!_uiState.value.showTutorial) return
+        _uiState.value = _uiState.value.copy(showTutorial = false)
+        scheduleBotTurnIfNeeded()
+    }
+
     fun setPlayerCount(count: Int) {
         val clamped = count.coerceIn(2, 6)
         val players = PlayerColor.entries.take(clamped)
@@ -89,6 +103,7 @@ class LudoViewModel : ViewModel() {
             selectedTheme = _uiState.value.selectedTheme,
             soundEnabled = _uiState.value.soundEnabled,
             musicEnabled = _uiState.value.musicEnabled,
+            showTutorial = _uiState.value.showTutorial,
             statusMessage = "$clamped-player game ready. Tap any player card to rename!"
         )
         scheduleBotTurnIfNeeded()
@@ -173,6 +188,7 @@ class LudoViewModel : ViewModel() {
             selectedTheme = current.selectedTheme,
             soundEnabled = current.soundEnabled,
             musicEnabled = current.musicEnabled,
+            showTutorial = current.showTutorial,
             statusMessage = "Board reset. ${current.playerName(firstPlayer)}'s turn."
         )
         scheduleBotTurnIfNeeded()
@@ -180,7 +196,7 @@ class LudoViewModel : ViewModel() {
 
     fun rollDice(fromBot: Boolean = false) {
         val current = _uiState.value
-        if (current.isRolling || current.hasRolledThisTurn || isGameOver(current)) return
+        if (current.showTutorial || current.isRolling || current.hasRolledThisTurn || isGameOver(current)) return
         if (!fromBot && current.isCurrentTurnBot) return
 
         val turnOwner = current.currentTurn
@@ -262,7 +278,7 @@ class LudoViewModel : ViewModel() {
 
     fun moveToken(tokenId: Int, fromBot: Boolean = false) {
         val current = _uiState.value
-        if (current.isRolling || !current.hasRolledThisTurn || isGameOver(current)) return
+        if (current.showTutorial || current.isRolling || !current.hasRolledThisTurn || isGameOver(current)) return
         if (!fromBot && current.isCurrentTurnBot) return
 
         val legalIds = movableTokenIds(current, current.diceValue)
@@ -405,7 +421,7 @@ class LudoViewModel : ViewModel() {
 
     private fun scheduleBotTurnIfNeeded() {
         val state = _uiState.value
-        if (state.activePlayers.isEmpty() || isGameOver(state)) return
+        if (state.showTutorial || state.activePlayers.isEmpty() || isGameOver(state)) return
         if (!state.isCurrentTurnBot || state.isRolling) return
 
         cancelTurnJob()

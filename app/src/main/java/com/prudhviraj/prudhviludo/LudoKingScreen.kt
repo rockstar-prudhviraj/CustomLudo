@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,6 +69,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -275,11 +278,12 @@ fun LudoKingScreen(
                             color = RoyalGold
                         )
                         Text(
-                            text = "Custom Rules • ${boardTheme.name}",
+                            text = "Custom Rules • ${boardTheme.name} (?)",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable { viewModel.showTutorial() }
                         )
                     }
                 }
@@ -579,13 +583,25 @@ fun LudoKingScreen(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        Text(
-                            text = "Players",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = RoyalGold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Players",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = RoyalGold
+                            )
+                            CompactTogglePill(
+                                label = "? Tutorial",
+                                active = false,
+                                onClick = { viewModel.showTutorial() }
+                            )
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -679,6 +695,13 @@ fun LudoKingScreen(
                     viewModel.renamePlayer(targetColor, newName, newAvatar)
                     renameTarget = null
                 },
+            )
+        }
+
+        if (state.showTutorial) {
+            TutorialDialog(
+                rainbowBrush = rainbowBrush,
+                onDismiss = { viewModel.dismissTutorial() }
             )
         }
     }
@@ -951,6 +974,265 @@ private fun RenamePlayerDialog(
                         )
                     ) {
                         Text("Save", fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class TutorialStep(
+    val badge: String,
+    val accent: Color,
+    val title: String,
+    val subtitle: String,
+    val points: List<String>
+)
+
+private val TutorialSteps = listOf(
+    TutorialStep(
+        badge = "👑",
+        accent = RoyalGold,
+        title = "Welcome to Prudhvi Ludo!",
+        subtitle = "Race all $TOKENS_PER_PLAYER tokens home to claim victory.",
+        points = listOf(
+            "Supports 2 to 6 players — each seat starts with $TOKENS_PER_PLAYER tokens.",
+            "Move clockwise around the 52-square track, then up your 5-square home path.",
+            "First player to bring all $TOKENS_PER_PLAYER tokens into center Home wins!"
+        )
+    ),
+    TutorialStep(
+        badge = "🎲",
+        accent = Color(0xFF00E676),
+        title = "Unlock & Move Tokens",
+        subtitle = "Roll ${UNLOCK_ROLLS.sorted().joinToString(" or ")} to enter the track.",
+        points = listOf(
+            "Tap the dice or press ROLL on your turn.",
+            "A roll of ${UNLOCK_ROLLS.sorted().joinToString(" or ")} unlocks a token from your yard onto Start.",
+            "Tap a glowing token on the board — or use the Move chips under the dice."
+        )
+    ),
+    TutorialStep(
+        badge = "⚡",
+        accent = Color(0xFF2979FF),
+        title = "Bonus Rolls & 4-Sixes Rule",
+        subtitle = "Chain extra rolls — but watch out for four 6s!",
+        points = listOf(
+            "Rolling a 6 grants +$SIX_BONUS_ROLLS extra rolls.",
+            "Capturing an opponent grants +$CAPTURE_BONUS_ROLLS extra rolls.",
+            "Reaching Home grants $HOME_BONUS_ROLLS extra rolls.",
+            "Rolling $MAX_CONSECUTIVE_SIXES sixes in a row cancels your turn immediately!"
+        )
+    ),
+    TutorialStep(
+        badge = "⚔️",
+        accent = Color(0xFFFF4081),
+        title = "Safe Squares & Captures",
+        subtitle = "Protect your tokens and send rivals back.",
+        points = listOf(
+            "${BoardGeometry.safeGlobalIndices.size} safe squares (colored starts & stars) block captures.",
+            "Land on an opponent on any non-safe square to send them back to yard.",
+            "You need the exact dice number to enter the center Home triangle."
+        )
+    ),
+    TutorialStep(
+        badge = "🎨",
+        accent = Color(0xFFAA00FF),
+        title = "Customize & Play Your Way",
+        subtitle = "Bots, avatars, audio, and festival themes.",
+        points = listOf(
+            "Tap any player card to rename it and pick an emoji emblem.",
+            "Switch seats anytime between Human and Bot (or Pass & Play / 1P vs Bots / All Bots).",
+            "Toggle Music, SFX, and Festival Themes below the board.",
+            "Reopen this guide anytime with the \"? Tutorial\" button."
+        )
+    )
+)
+
+@Composable
+private fun TutorialDialog(
+    rainbowBrush: Brush,
+    onDismiss: () -> Unit
+) {
+    var stepIndex by remember { mutableIntStateOf(0) }
+    val step = TutorialSteps[stepIndex]
+    val isFirst = stepIndex == 0
+    val isLast = stepIndex == TutorialSteps.lastIndex
+
+    Dialog(onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(rainbowBrush)
+                .padding(3.dp)
+                .clip(RoundedCornerShape(19.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(RoyalNavyMid, Color(0xFF0A1D4E), RoyalNavyBottom)
+                    )
+                )
+                .padding(18.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Top bar: step counter & skip
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        color = Color.White.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "Tutorial • ${stepIndex + 1} / ${TutorialSteps.size}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = RoyalGold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                    if (!isLast) {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = "Skip",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                }
+
+                // Emblem medallion
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(step.accent.copy(alpha = 0.2f))
+                        .border(2.5.dp, step.accent, CircleShape)
+                ) {
+                    Text(text = step.badge, fontSize = 30.sp)
+                }
+
+                // Title & subtitle
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = step.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = RoyalGold,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = step.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.82f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                // Bullet points card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.24f))
+                        .border(1.dp, step.accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    step.points.forEach { point ->
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(step.accent)
+                            )
+                            Text(
+                                text = point,
+                                style = MaterialTheme.typography.bodySmall,
+                                lineHeight = 18.sp,
+                                color = Color.White.copy(alpha = 0.94f),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // Page dots
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TutorialSteps.indices.forEach { idx ->
+                        val active = idx == stepIndex
+                        Box(
+                            modifier = Modifier
+                                .height(7.dp)
+                                .width(if (active) 22.dp else 7.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (active) RoyalGold else Color.White.copy(alpha = 0.28f)
+                                )
+                                .clickable { stepIndex = idx }
+                        )
+                    }
+                }
+
+                // Navigation buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { if (!isFirst) stepIndex-- },
+                        enabled = !isFirst,
+                        border = BorderStroke(
+                            1.2.dp,
+                            if (!isFirst) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.2f)
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color.White,
+                            disabledContentColor = Color.White.copy(alpha = 0.35f)
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Back", fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            if (isLast) onDismiss() else stepIndex++
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RoyalGold,
+                            contentColor = Color(0xFF111827)
+                        ),
+                        modifier = Modifier.weight(1.4f)
+                    ) {
+                        Text(
+                            text = if (isLast) "Let's Play!" else "Next",
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     }
                 }
             }
