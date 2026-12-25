@@ -3,196 +3,286 @@ package com.prudhviraj.prudhviludo
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import java.util.concurrent.Executors
+import android.util.Log
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 
 /**
- * Lightweight, seamless looping background music player synthesized with AudioTrack.
- * Uses no external assets and respects pause/resume lifecycle events.
+ * Reliable seamless looping background music player synthesized with AudioTrack MODE_STREAM.
+ * Uses no external assets, respects pause/resume lifecycle events, avoids MODE_STATIC /
+ * setLoopPoints OEM failures, and automatically recovers from audio route resets.
  */
 class LudoMusicPlayer {
 
-    private val sampleRate = 22050
-    private val lock = Any()
-    private val isReleased = AtomicBoolean(false)
-    private val executor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "LudoMusic").apply { isDaemon = true }
+    private companion object {
+        const val TAG = "LudoMusicPlayer"
+        const val PRIMARY_SAMPLE_RATE = 22050
+        const val FALLBACK_SAMPLE_RATE = 44100
+        const val CHUNK_FRAMES = 1024
+        const val TRACK_VOLUME = 0.85f
     }
 
-    private var track: AudioTrack? = null
+    private val lock = ReentrantLock()
+    private val stateChanged = lock.newCondition()
+    private val isReleased = AtomicBoolean(false)
+
+    @Volatile
     private var enabled: Boolean = true
+
+    @Volatile
     private var paused: Boolean = false
 
+    @Volatile
+    private var currentTrack: AudioTrack? = null
+
+    private var workerThread: Thread? = null
+
     fun setEnabled(enabled: Boolean) {
-        synchronized(lock) {
+        val trackToPause: AudioTrack?
+        lock.withLock {
             this.enabled = enabled
+            if (enabled && !paused && !isReleased.get()) {
+                ensureWorkerLocked()
+                trackToPause = null
+            } else {
+                trackToPause = currentTrack
+            }
+            stateChanged.signalAll()
         }
-        syncPlaybackState()
+        if (trackToPause != null) {
+            safePause(trackToPause)
+        }
     }
 
     fun resume() {
-        synchronized(lock) {
+        lock.withLock {
             paused = false
+            if (enabled && !isReleased.get()) {
+                ensureWorkerLocked()
+            }
+            stateChanged.signalAll()
         }
-        syncPlaybackState()
     }
 
     fun pause() {
-        synchronized(lock) {
+        val trackToPause: AudioTrack?
+        lock.withLock {
             paused = true
+            trackToPause = currentTrack
+            stateChanged.signalAll()
         }
-        syncPlaybackState()
+        if (trackToPause != null) {
+            safePause(trackToPause)
+        }
     }
 
     fun release() {
         if (!isReleased.compareAndSet(false, true)) return
-        executor.shutdownNow()
-        synchronized(lock) {
-            val existing = track
-            track = null
-            if (existing != null) {
-                try {
-                    existing.pause()
-                } catch (_: Throwable) {
-                }
-                try {
-                    existing.flush()
-                } catch (_: Throwable) {
-                }
-                try {
-                    existing.release()
-                } catch (_: Throwable) {
-                }
-            }
+        val trackToUnblock: AudioTrack?
+        val threadToInterrupt: Thread?
+        lock.withLock {
+            trackToUnblock = currentTrack
+            threadToInterrupt = workerThread
+            workerThread = null
+            stateChanged.signalAll()
         }
+        // Unblock any in-progress write() without racing track.release() (worker owns release).
+        if (trackToUnblock != null) {
+            runCatching { trackToUnblock.pause() }
+            runCatching { trackToUnblock.flush() }
+        }
+        threadToInterrupt?.interrupt()
     }
 
-    private fun syncPlaybackState() {
-        if (isReleased.get()) return
+    private fun ensureWorkerLocked() {
+        if (workerThread?.isAlive == true || isReleased.get()) return
+        val thread = Thread(::runLoop, "LudoMusic").apply {
+            isDaemon = true
+        }
+        workerThread = thread
+        thread.start()
+    }
+
+    private fun runLoop() {
+        var activeTrack: AudioTrack? = null
+        var activeSampleRate = PRIMARY_SAMPLE_RATE
+        var samples: ShortArray? = null
+        var sampleOffset = 0
+
         try {
-            executor.execute {
-                if (isReleased.get()) return@execute
-                val shouldPlay: Boolean
-                synchronized(lock) {
-                    shouldPlay = enabled && !paused
-                }
-                if (shouldPlay) {
-                    startOrResumeTrack()
-                } else {
-                    pauseTrack()
-                }
-            }
-        } catch (_: Throwable) {
-            // Executor already shut down.
-        }
-    }
-
-    private fun startOrResumeTrack() {
-        val existing: AudioTrack?
-        synchronized(lock) {
-            existing = track
-        }
-        val activeTrack = existing ?: buildLoopingTrack()?.also { created ->
-            synchronized(lock) {
-                if (isReleased.get()) {
-                    try {
-                        created.release()
-                    } catch (_: Throwable) {
+            while (!isReleased.get()) {
+                lock.withLock {
+                    while (!isReleased.get() && (!enabled || paused)) {
+                        try {
+                            stateChanged.await()
+                        } catch (_: InterruptedException) {
+                            if (isReleased.get()) return
+                        }
                     }
-                    return
+                    if (isReleased.get()) return
                 }
-                track = created
-            }
-        } ?: return
 
-        synchronized(lock) {
-            if (!enabled || paused || isReleased.get()) return
-            try {
-                if (activeTrack.playState != AudioTrack.PLAYSTATE_PLAYING) {
-                    activeTrack.play()
+                // Lazily create AudioTrack on the worker thread so startup never stalls the UI.
+                if (activeTrack == null) {
+                    val createdPair = createStreamingTrack()
+                    if (createdPair == null) {
+                        lock.withLock {
+                            if (isReleased.get()) return
+                            try {
+                                stateChanged.await(600L, TimeUnit.MILLISECONDS)
+                            } catch (_: InterruptedException) {
+                                if (isReleased.get()) return
+                            }
+                        }
+                        continue
+                    }
+                    val (created, chosenRate) = createdPair
+                    activeTrack = created
+                    activeSampleRate = chosenRate
+                    currentTrack = created
+                    if (samples == null || chosenRate != PRIMARY_SAMPLE_RATE) {
+                        samples = synthesizeLoop(chosenRate)
+                        sampleOffset = 0
+                    }
                 }
-            } catch (_: Throwable) {
-                // Ignore audio hardware failures so gameplay continues uninterrupted.
+
+                val track = activeTrack
+                val loopSamples = samples ?: synthesizeLoop(activeSampleRate).also { samples = it }
+                if (loopSamples.isEmpty()) return
+
+                // Re-check state right before writing/playing.
+                if (isReleased.get()) return
+                if (!enabled || paused) {
+                    safePause(track)
+                    continue
+                }
+
+                try {
+                    if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                        track.setVolume(TRACK_VOLUME)
+                        track.play()
+                    }
+                    val remaining = loopSamples.size - sampleOffset
+                    val count = minOf(CHUNK_FRAMES, remaining)
+                    val written = track.write(loopSamples, sampleOffset, count, AudioTrack.WRITE_BLOCKING)
+                    when {
+                        written > 0 -> sampleOffset = (sampleOffset + written) % loopSamples.size
+                        written == 0 -> Thread.sleep(10L)
+                        else -> {
+                            Log.w(TAG, "AudioTrack write error=$written; rebuilding music track")
+                            currentTrack = null
+                            safeRelease(track)
+                            activeTrack = null
+                            Thread.sleep(250L)
+                        }
+                    }
+                } catch (_: InterruptedException) {
+                    if (isReleased.get()) return
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Music playback error; rebuilding track", t)
+                    currentTrack = null
+                    safeRelease(track)
+                    activeTrack = null
+                    try {
+                        Thread.sleep(300L)
+                    } catch (_: InterruptedException) {
+                        if (isReleased.get()) return
+                    }
+                }
+            }
+        } finally {
+            currentTrack = null
+            safeRelease(activeTrack)
+            lock.withLock {
+                if (workerThread === Thread.currentThread()) {
+                    workerThread = null
+                }
             }
         }
     }
 
-    private fun pauseTrack() {
-        synchronized(lock) {
-            val activeTrack = track ?: return
+    private fun createStreamingTrack(): Pair<AudioTrack, Int>? {
+        val rates = intArrayOf(PRIMARY_SAMPLE_RATE, FALLBACK_SAMPLE_RATE)
+        for (rate in rates) {
+            var created: AudioTrack? = null
             try {
-                if (activeTrack.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    activeTrack.pause()
+                val minBufferBytes = AudioTrack.getMinBufferSize(
+                    rate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT
+                )
+                if (minBufferBytes <= 0) {
+                    Log.w(TAG, "Invalid minBufferBytes=$minBufferBytes for sampleRate=$rate")
+                    continue
                 }
-            } catch (_: Throwable) {
+                // Generous stream buffer (at least ~180ms) prevents underruns on busy/low-end phones.
+                val targetBytes = maxOf(minBufferBytes * 3, (rate * 2 * 180) / 1000)
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(rate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .setBufferSizeInBytes(targetBytes)
+                    .build()
+                created = track
+                if (track.state == AudioTrack.STATE_INITIALIZED) {
+                    track.setVolume(TRACK_VOLUME)
+                    return track to rate
+                }
+                Log.w(TAG, "AudioTrack not initialized for sampleRate=$rate (state=${track.state})")
+                safeRelease(track)
+            } catch (t: Throwable) {
+                Log.w(TAG, "Failed to build music AudioTrack for sampleRate=$rate", t)
+                safeRelease(created)
             }
         }
+        return null
     }
 
-    private fun buildLoopingTrack(): AudioTrack? {
-        var audioTrack: AudioTrack? = null
-        return try {
-            val samples = synthesizeLoop()
-            if (samples.isEmpty()) return null
-            val minBufferBytes = AudioTrack.getMinBufferSize(
-                sampleRate,
-                AudioFormat.CHANNEL_OUT_MONO,
-                AudioFormat.ENCODING_PCM_16BIT
-            )
-            if (minBufferBytes <= 0) return null
-            val bufferBytes = maxOf(samples.size * 2, minBufferBytes)
-            val created = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_GAME)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build(),
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build()
-                )
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(bufferBytes)
-                .build()
-            audioTrack = created
-
-            if (created.state != AudioTrack.STATE_INITIALIZED) {
-                created.release()
-                return null
+    private fun safePause(track: AudioTrack) {
+        try {
+            if (track.state == AudioTrack.STATE_INITIALIZED && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                track.pause()
             }
-            val written = created.write(samples, 0, samples.size)
-            if (written <= 0) {
-                created.release()
-                return null
-            }
-            val loopResult = created.setLoopPoints(0, written, -1)
-            if (loopResult != AudioTrack.SUCCESS) {
-                created.release()
-                return null
-            }
-            created.setVolume(0.55f)
-            created
         } catch (_: Throwable) {
-            try {
-                audioTrack?.release()
-            } catch (_: Throwable) {
-            }
-            null
         }
     }
 
-    private fun synthesizeLoop(): ShortArray {
+    private fun safeRelease(track: AudioTrack?) {
+        if (track == null) return
+        try {
+            if (track.state == AudioTrack.STATE_INITIALIZED) {
+                track.pause()
+                track.flush()
+            }
+        } catch (_: Throwable) {
+        }
+        try {
+            track.release()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun synthesizeLoop(sampleRate: Int): ShortArray {
         // 8 bars in 4/4 at 112 BPM (64 eighth notes, ~17.1s loop)
         val eighthMs = 268
         val totalEighths = 64
-        val totalSamples = ((sampleRate.toLong() * totalEighths * eighthMs) / 1000L).toInt()
+        val totalSamples = ((sampleRate.toLong() * totalEighths * eighthMs) / 1000L).toInt().coerceAtLeast(1)
         val mix = DoubleArray(totalSamples)
 
         // Note frequencies (Hz)
@@ -212,7 +302,7 @@ class LudoMusicPlayer {
         val d5 = 587.33
         val e5 = 659.25
 
-        // Gentle marimba-like melody: (eighthStep, frequency, durationInEighths)
+        // Gentle marimba-like melody
         val melody = listOf(
             // Bar 1: C
             0 to e4, 2 to g4, 4 to c5, 6 to g4,
@@ -233,7 +323,7 @@ class LudoMusicPlayer {
         )
         for ((step, freq) in melody) {
             val durMs = if (step == 34) eighthMs else eighthMs * 2
-            addPluck(mix, step * eighthMs, durMs, freq, volume = 0.14)
+            addPluck(mix, sampleRate, step * eighthMs, durMs, freq, volume = 0.24)
         }
 
         // Playful light sparkle counter-notes
@@ -242,7 +332,7 @@ class LudoMusicPlayer {
             36 to e5, 44 to b3, 52 to c5, 60 to g4
         )
         for ((step, freq) in sparkles) {
-            addPluck(mix, step * eighthMs, eighthMs * 2, freq, volume = 0.055)
+            addPluck(mix, sampleRate, step * eighthMs, eighthMs * 2, freq, volume = 0.10)
         }
 
         // Soft bass roots + gentle bar pads: C - G - Am - F - C - G - F - G
@@ -259,10 +349,10 @@ class LudoMusicPlayer {
         val barMs = eighthMs * 8
         for ((bassFreq, chord, startStep) in bars) {
             val barStartMs = startStep * eighthMs
-            addBass(mix, barStartMs, eighthMs * 4, bassFreq, volume = 0.11)
-            addBass(mix, barStartMs + (eighthMs * 4), eighthMs * 4, bassFreq, volume = 0.085)
+            addBass(mix, sampleRate, barStartMs, eighthMs * 4, bassFreq, volume = 0.20)
+            addBass(mix, sampleRate, barStartMs + (eighthMs * 4), eighthMs * 4, bassFreq, volume = 0.16)
             chord.forEach { noteFreq ->
-                addPad(mix, barStartMs, barMs, noteFreq)
+                addPad(mix, sampleRate, barStartMs, barMs, noteFreq)
             }
         }
 
@@ -284,6 +374,7 @@ class LudoMusicPlayer {
 
     private fun addPluck(
         buffer: DoubleArray,
+        sampleRate: Int,
         startMs: Int,
         durationMs: Int,
         freq: Double,
@@ -306,6 +397,7 @@ class LudoMusicPlayer {
 
     private fun addBass(
         buffer: DoubleArray,
+        sampleRate: Int,
         startMs: Int,
         durationMs: Int,
         freq: Double,
@@ -327,11 +419,12 @@ class LudoMusicPlayer {
 
     private fun addPad(
         buffer: DoubleArray,
+        sampleRate: Int,
         startMs: Int,
         durationMs: Int,
         freq: Double,
     ) {
-        val volume = 0.025
+        val volume = 0.045
         val startIdx = ((sampleRate.toLong() * startMs) / 1000L).toInt()
         val count = ((sampleRate.toLong() * durationMs) / 1000L).toInt()
         for (i in 0 until count) {
