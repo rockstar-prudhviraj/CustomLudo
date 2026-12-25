@@ -1,24 +1,24 @@
 <div align="center">
 
-# 👑 PrudhviLudoKing
+# 👑 Prudhvi Ludo
 
 **A vibrant, customizable Android Ludo game built 100% in Kotlin & Jetpack Compose — featuring 2–6 players, 5-token house rules, smart AI bots, synthesized SFX & music, festival themes, and animated rainbow borders.**
 
 [![Latest Release](https://img.shields.io/github/v/release/rockstar-prudhviraj/CustomLudo?style=for-the-badge&color=FFD54F&labelColor=0A2463&logo=android)](https://github.com/rockstar-prudhviraj/CustomLudo/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-00E676?style=for-the-badge&labelColor=0A2463&logo=android)](https://github.com/rockstar-prudhviraj/CustomLudo/releases/download/v1.0.0/PrudhviLudoKing-v1.0.apk)
+[![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-00E676?style=for-the-badge&labelColor=0A2463&logo=android)](https://github.com/rockstar-prudhviraj/CustomLudo/releases/download/v1.0.0/PrudhviLudo-v1.0.apk)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-AA00FF?style=for-the-badge&labelColor=0A2463&logo=kotlin)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-2979FF?style=for-the-badge&labelColor=0A2463&logo=jetpackcompose)](https://developer.android.com/compose)
 [![Stars](https://img.shields.io/github/stars/rockstar-prudhviraj/CustomLudo?style=for-the-badge&color=FF4081&labelColor=0A2463)](https://github.com/rockstar-prudhviraj/CustomLudo/stargazers)
 
 <br/>
 
-<a href="https://github.com/rockstar-prudhviraj/CustomLudo/releases/download/v1.0.0/PrudhviLudoKing-v1.0.apk">
-  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20APK-v1.0.0%20(11%20MB)-FF1744?style=for-the-badge" alt="Download APK"/>
+<a href="https://github.com/rockstar-prudhviraj/CustomLudo/releases/download/v1.0.0/PrudhviLudo-v1.0.apk">
+  <img src="https://img.shields.io/badge/⬇%20DOWNLOAD%20APK-v1.0.0-FF1744?style=for-the-badge" alt="Download APK"/>
 </a>
 
 <br/><br/>
 
-<img src="docs/preview.png" alt="PrudhviLudoKing Gameplay Preview" width="320" />
+<img src="docs/preview.png" alt="Prudhvi Ludo Gameplay Preview" width="320" />
 
 </div>
 
@@ -28,7 +28,7 @@
 
 - **🎮 2 to 6 Players** — Red, Green, Yellow, Blue, Purple, and Orange seats, each with **5 tokens**
 - **🤖 Smart AI Bots & Flexible Seats** — Switch any seat anytime between **Human** and **Bot** (or use **No Bots**, **1P vs Bots**, or **All Bots** presets)
-- **🌈 Ludo King-Style Rainbow UI** — Animated rainbow borders around the app, board, active player card, and dice dock, with glossy 3D tokens, floating sparkles, and capture/victory burst effects
+- **🌈 Vibrant Royal Rainbow UI** — Animated rainbow borders around the app, board, active player card, and dice dock, with glossy 3D tokens, floating sparkles, and capture/victory burst effects
 - **👑 Custom Names & Avatar Emblems** — Tap any player card to rename players (up to 14 characters), pick from 10 emoji emblems (`👑 🔥 ⚡ 🦁 🚀 🎯 🌟 💎 🐉 🎲`), and track live capture counts (`⚔`)
 - **🎵 Zero-Asset Synthesized Audio** — Real-time `AudioTrack` sound effects (dice rattle, unlock, move, capture, home reached, bonus roll, forfeit, victory) + seamless looping background music with independent **Music** and **SFX** toggles (auto-pauses when backgrounded)
 - **🎉 Seasonal & Festival Themes** — Auto-detects or lets you pick **Auto**, **Noel**, **New Year**, **Holi**, and **Diwali** palettes
@@ -51,9 +51,11 @@
 
 ## 📲 Download & Install
 
-1. Download **[PrudhviLudoKing-v1.0.apk](https://github.com/rockstar-prudhviraj/CustomLudo/releases/download/v1.0.0/PrudhviLudoKing-v1.0.apk)** from the [Releases page](https://github.com/rockstar-prudhviraj/CustomLudo/releases/tag/v1.0.0).
+1. Download **[PrudhviLudo-v1.0.apk](https://github.com/rockstar-prudhviraj/CustomLudo/releases/download/v1.0.0/PrudhviLudo-v1.0.apk)** from the [Releases page](https://github.com/rockstar-prudhviraj/CustomLudo/releases/tag/v1.0.0).
 2. Open the APK on your Android phone (Android 7.0 / API 24 or higher).
 3. Allow **"Install unknown apps"** if prompted, then tap **Install**.
+
+*(Package ID: `com.prudhviraj.ludo` — if you previously installed an older `com.example.customludo` build, you can uninstall it after switching.)*
 
 ---
 
@@ -63,7 +65,7 @@
 - **UI:** Jetpack Compose + Material 3 + custom `Canvas` board, 3D dice, particles & rainbow shaders
 - **State:** `ViewModel` + `StateFlow` + Coroutines
 - **Audio:** Pure PCM synthesis with Android `AudioTrack` (`LudoSoundManager` & `LudoMusicPlayer`)
-- **Build:** Gradle (Kotlin DSL), `minSdk 24`, `compileSdk 37`
+- **Build:** Gradle (Kotlin DSL), `minSdk 24`, `compileSdk 37`, `applicationId "com.prudhviraj.ludo"`
 
 ### Key Files
 - `LudoKingScreen.kt` — Royal blue & animated rainbow UI, 15×15 board `Canvas`, rename/avatar dialog, burst FX
@@ -84,12 +86,24 @@ cd CustomLudo
 ./gradlew :app:assembleDebug
 ```
 
+For a signed Google Play release bundle (`.aab`), copy `keystore.properties.example` to `keystore.properties` (git-ignored), fill in your private upload keystore details, and run:
+
+```bash
+./gradlew :app:bundleRelease
+```
+
 Or open the folder directly in **Android Studio** and click **Run**.
+
+---
+
+## 🔒 Privacy Policy
+
+**Prudhvi Ludo** is 100% offline with zero permissions and no data collection. Read the full [Privacy Policy](PRIVACY_POLICY.md).
 
 ---
 
 ## ⭐ Support & Feedback
 
-Enjoyed **PrudhviLudoKing**? Drop a **⭐ Star** on the repo or open an **[Issue](https://github.com/rockstar-prudhviraj/CustomLudo/issues)** with ideas for new rules, themes, or sounds!
+Enjoyed **Prudhvi Ludo**? Drop a **⭐ Star** on the repo or open an **[Issue](https://github.com/rockstar-prudhviraj/CustomLudo/issues)** with ideas for new rules, themes, or sounds!
 
 Made by [@rockstar-prudhviraj](https://github.com/rockstar-prudhviraj)
