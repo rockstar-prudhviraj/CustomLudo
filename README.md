@@ -107,6 +107,12 @@ Or open the folder directly in **Android Studio** and click **Run**.
 
 ---
 
+## 🗺 Upcoming Updates (Roadmap)
+
+- **Snakes & Ladders Visual Upgrade** ([#2](https://github.com/rockstar-prudhviraj/PrudhviLudo/issues/2)): Add crisp square numbers (`1–100`) to every cell on the 10×10 board and give the snakes, ladders, and layout themes a unique signature design.
+
+---
+
 ## 🔒 Privacy Policy
 
 **Prudhvi Ludo** is 100% offline with zero permissions and no data collection. Read the full [Privacy Policy](PRIVACY_POLICY.md).
