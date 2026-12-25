@@ -268,14 +268,14 @@ fun LudoKingScreen(
                     )
                     Column {
                         Text(
-                            text = "LUDO KING",
+                            text = "PRUDHVI LUDO",
                             fontSize = 21.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
                             color = RoyalGold
                         )
                         Text(
-                            text = "Prudhvi Edition • ${boardTheme.name}",
+                            text = "Custom Rules • ${boardTheme.name}",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,

@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release signing secrets (never commit to Git!)
+*.jks
+*.keystore
+keystore.properties
+google-play-key.json
