@@ -13,14 +13,14 @@ object LudoBotAi {
     fun chooseTokenId(
         state: LudoUiState,
         dice: Int,
-        difficulty: BotDifficulty = BotDifficulty.SMART
+        difficulty: BotDifficulty = BotDifficulty.SMART,
     ): Int? {
-        val myTokens = state.tokens.filter { it.color == state.currentTurn }
+        val myTokens = state.tokens.filter { (_, color, _) -> color == state.currentTurn }
         val legalTokens = myTokens.filter { isLegalMove(it, dice) }
         if (legalTokens.isEmpty()) return null
         if (legalTokens.size == 1) return legalTokens.first().id
 
-        if (difficulty == BotDifficulty.CASUAL && Random.nextFloat() < 0.35f) {
+        if ((difficulty == BotDifficulty.CASUAL) && (Random.nextFloat() < 0.35f)) {
             return legalTokens.random().id
         }
 
@@ -34,9 +34,9 @@ object LudoBotAi {
     }
 
     fun isLegalMove(token: TokenState, dice: Int): Boolean {
-        return when {
-            token.progress == -1 -> dice in UNLOCK_ROLLS
-            token.progress in 0 until HOME_FINISH_PROGRESS ->
+        return when (token.progress) {
+            -1 -> dice in UNLOCK_ROLLS
+            in 0 until HOME_FINISH_PROGRESS ->
                 token.progress + dice <= HOME_FINISH_PROGRESS
             else -> false
         }

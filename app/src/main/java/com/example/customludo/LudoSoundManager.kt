@@ -38,7 +38,7 @@ class LudoSoundManager {
                 startFreq = baseFreq,
                 endFreq = baseFreq * 0.55,
                 volume = 0.24,
-                withNoise = 0.35
+                withNoise = 0.35,
             )
         }
         playBuffer(samples)
@@ -136,7 +136,7 @@ class LudoSoundManager {
             if (bufIdx >= buffer.size) break
 
             val progress = i.toDouble() / count
-            val freq = startFreq + (endFreq - startFreq) * progress
+            val freq = startFreq + ((endFreq - startFreq) * progress)
             phase += 2.0 * PI * freq / sampleRate
 
             val attack = if (i < attackSamples) i.toDouble() / attackSamples else 1.0

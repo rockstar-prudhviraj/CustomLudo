@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 enum class PlayerColor(
     val displayName: String,
-    val primary: Color
+    val primary: Color,
 ) {
     RED("Red", Color(0xFFE53935)),
     GREEN("Green", Color(0xFF43A047)),
@@ -102,7 +102,7 @@ fun defaultSeatTypes(
     players: List<PlayerColor>,
     botsEnabled: Boolean
 ): Map<PlayerColor, SeatType> = players.mapIndexed { index, color ->
-    color to if (index == 0 || !botsEnabled) SeatType.HUMAN else SeatType.BOT
+    color to if ((index == 0) || !botsEnabled) SeatType.HUMAN else SeatType.BOT
 }.toMap()
 
 fun createInitialTokens(players: List<PlayerColor>): List<TokenState> =

@@ -88,7 +88,7 @@ private val RainbowStops = listOf(
     Color(0xFF2979FF), // Blue
     Color(0xFFAA00FF), // Violet
     Color(0xFFFF4081), // Magenta
-    Color(0xFFFF1744)  // Wrap back to Red
+    Color(0xFFFF1744), // Wrap back to Red
 )
 
 private val RoyalGold = Color(0xFFFFD54F)
@@ -98,7 +98,7 @@ private val RoyalNavyMid = Color(0xFF1543A1)
 private val RoyalNavyBottom = Color(0xFF081A45)
 
 private fun contrastingText(background: Color): Color =
-    if (background == PlayerColor.YELLOW.primary || background == RoyalGold) {
+    if ((background == PlayerColor.YELLOW.primary) || (background == RoyalGold)) {
         Color(0xFF111827)
     } else {
         Color.White
@@ -199,8 +199,9 @@ fun LudoKingScreen(
             emptySet()
         } else {
             state.tokens
+                .asSequence()
                 .filter { it.color == state.currentTurn && LudoBotAi.isLegalMove(it, state.diceValue) }
-                .map { it.id }
+                .map { (id, _, _) -> id }
                 .toSet()
         }
     }
@@ -289,8 +290,7 @@ fun LudoKingScreen(
                     CompactTogglePill(
                         label = if (state.musicEnabled) "♪ ON" else "♪ OFF",
                         active = state.musicEnabled,
-                        onClick = { viewModel.toggleMusic() }
-                    )
+                    ) { viewModel.toggleMusic() }
                     CompactTogglePill(
                         label = if (state.soundEnabled) "SFX" else "MUTE",
                         active = state.soundEnabled,
@@ -668,8 +668,7 @@ fun LudoKingScreen(
             }
         }
 
-        val targetColor = renameTarget
-        if (targetColor != null) {
+        renameTarget?.let { targetColor ->
             RenamePlayerDialog(
                 color = targetColor,
                 initialName = state.playerName(targetColor),
@@ -679,7 +678,7 @@ fun LudoKingScreen(
                 onSave = { newName, newAvatar ->
                     viewModel.renamePlayer(targetColor, newName, newAvatar)
                     renameTarget = null
-                }
+                },
             )
         }
     }
@@ -1076,7 +1075,7 @@ private fun LudoBoardCanvas(
         drawCornerYard(9, 9, PlayerColor.YELLOW.primary, cell)
 
         // 2. Main 52-cell track (draw subtle tint under stars for 5P/6P home paths so stars never vanish)
-        val extraHomeCells = buildMap<Pair<Int, Int>, Color> {
+        val extraHomeCells = buildMap {
             listOf(PlayerColor.PURPLE, PlayerColor.ORANGE)
                 .filter { it in state.activePlayers }
                 .forEach { owner ->
@@ -1163,9 +1162,9 @@ private fun LudoBoardCanvas(
 
         // 6. Glossy 3D Pin-Style Tokens (draw movable/current tokens on top)
         val sortedTokens = state.tokens.sortedBy { token ->
-            when {
-                token.color == state.currentTurn && token.id in legalTokenIds -> 2
-                token.color == state.currentTurn -> 1
+            when (token.color) {
+                state.currentTurn if token.id in legalTokenIds -> 2
+                state.currentTurn -> 1
                 else -> 0
             }
         }
@@ -1316,10 +1315,9 @@ private fun DrawScope.drawEntryArrow(
     val center = Offset((col + 0.5f) * cell, (row + 0.5f) * cell)
     val len = cell * 0.24f
     val perpX = -dirY
-    val perpY = dirX
     val tip = center + Offset(dirX * len, dirY * len)
-    val base1 = center - Offset(dirX * len * 0.7f, dirY * len * 0.7f) + Offset(perpX * len * 0.75f, perpY * len * 0.75f)
-    val base2 = center - Offset(dirX * len * 0.7f, dirY * len * 0.7f) - Offset(perpX * len * 0.75f, perpY * len * 0.75f)
+    val base1 = center - Offset(dirX * len * 0.7f, dirY * len * 0.7f) + Offset(perpX * len * 0.75f, dirX * len * 0.75f)
+    val base2 = center - Offset(dirX * len * 0.7f, dirY * len * 0.7f) - Offset(perpX * len * 0.75f, dirX * len * 0.75f)
     val path = Path().apply {
         moveTo(tip.x, tip.y)
         lineTo(base1.x, base1.y)

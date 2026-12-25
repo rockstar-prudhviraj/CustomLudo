@@ -3,7 +3,6 @@ package com.example.customludo
 import android.os.Build
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
-import java.time.Month
 import java.util.Calendar
 
 enum class SeasonType { SPRING, SUMMER, MONSOON, AUTUMN, WINTER }
@@ -28,7 +27,7 @@ data class BoardTheme(
     val bannerAccent: Color,
     val unlockRollsOverride: Set<Int>? = null,
     val bonusRollsOnCaptureOverride: Int? = null,
-    val greeting: String
+    val greeting: String,
 )
 
 object SeasonalThemeEngine {
@@ -108,18 +107,21 @@ object SeasonalThemeEngine {
             now.monthValue to now.dayOfMonth
         } else {
             val cal = Calendar.getInstance()
-            (cal.get(Calendar.MONTH) + 1) to cal.get(Calendar.DAY_OF_MONTH)
+            (cal[Calendar.MONTH] + 1) to cal[Calendar.DAY_OF_MONTH]
         }
     }
 
     private fun detectFestival(monthNumber: Int, dayOfMonth: Int): FestivalType {
-        return when {
-            monthNumber == Month.DECEMBER.value && dayOfMonth in 20..31 -> FestivalType.CHRISTMAS
-            monthNumber == Month.JANUARY.value && dayOfMonth in 1..3 -> FestivalType.NEW_YEAR
-            monthNumber == Month.JANUARY.value && dayOfMonth in 13..16 -> FestivalType.SANKRANTI_PONGAL
-            monthNumber == Month.MARCH.value && dayOfMonth in 1..25 -> FestivalType.HOLI
-            monthNumber == Month.OCTOBER.value && dayOfMonth in 15..31 -> FestivalType.DIWALI
-            monthNumber == Month.NOVEMBER.value && dayOfMonth in 1..10 -> FestivalType.DIWALI
+        return when (monthNumber) {
+            12 -> if (dayOfMonth in 20..31) FestivalType.CHRISTMAS else FestivalType.NONE
+            1 -> when (dayOfMonth) {
+                in 1..3 -> FestivalType.NEW_YEAR
+                in 13..16 -> FestivalType.SANKRANTI_PONGAL
+                else -> FestivalType.NONE
+            }
+            3 -> if (dayOfMonth in 1..25) FestivalType.HOLI else FestivalType.NONE
+            10 -> if (dayOfMonth in 15..31) FestivalType.DIWALI else FestivalType.NONE
+            11 -> if (dayOfMonth in 1..10) FestivalType.DIWALI else FestivalType.NONE
             else -> FestivalType.NONE
         }
     }

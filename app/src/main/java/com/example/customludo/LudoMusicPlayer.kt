@@ -140,7 +140,7 @@ class LudoMusicPlayer {
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_GAME)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
+                        .build(),
                 )
                 .setAudioFormat(
                     AudioFormat.Builder()
@@ -234,9 +234,9 @@ class LudoMusicPlayer {
         for ((bassFreq, chord, startStep) in bars) {
             val barStartMs = startStep * eighthMs
             addBass(mix, barStartMs, eighthMs * 4, bassFreq, volume = 0.11)
-            addBass(mix, barStartMs + eighthMs * 4, eighthMs * 4, bassFreq, volume = 0.085)
+            addBass(mix, barStartMs + (eighthMs * 4), eighthMs * 4, bassFreq, volume = 0.085)
             chord.forEach { noteFreq ->
-                addPad(mix, barStartMs, barMs, noteFreq, volume = 0.025)
+                addPad(mix, barStartMs, barMs, noteFreq)
             }
         }
 
@@ -304,8 +304,8 @@ class LudoMusicPlayer {
         startMs: Int,
         durationMs: Int,
         freq: Double,
-        volume: Double
     ) {
+        val volume = 0.025
         val startIdx = ((sampleRate.toLong() * startMs) / 1000L).toInt()
         val count = ((sampleRate.toLong() * durationMs) / 1000L).toInt()
         for (i in 0 until count) {

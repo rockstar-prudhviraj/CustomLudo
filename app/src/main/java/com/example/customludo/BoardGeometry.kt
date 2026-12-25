@@ -22,7 +22,7 @@ object BoardGeometry {
         7 to 14, 6 to 14,
         6 to 13, 6 to 12, 6 to 11, 6 to 10, 6 to 9,
         5 to 8,  4 to 8,  3 to 8,  2 to 8,  1 to 8,  0 to 8,
-        0 to 7,  0 to 6
+        0 to 7,  0 to 6,
     )
 
     internal fun startIndex(color: PlayerColor): Int = when (color) {
@@ -35,7 +35,7 @@ object BoardGeometry {
     }
 
     fun globalTrackIndex(color: PlayerColor, progress: Int): Int? {
-        if (progress !in 0..MAIN_TRACK_LAST_PROGRESS) return null
+        if (progress !in (0..MAIN_TRACK_LAST_PROGRESS)) return null
         return (startIndex(color) + progress) % 52
     }
 
@@ -104,15 +104,15 @@ object BoardGeometry {
             homeColumnCell(owner, token.progress - 51)
         }
 
-        val coLocated = allTokens.filter { other ->
-            when {
-                other.progress in 0..MAIN_TRACK_LAST_PROGRESS &&
-                    token.progress in 0..MAIN_TRACK_LAST_PROGRESS ->
-                    ((startIndex(other.color) + other.progress) % 52) ==
+        val coLocated = allTokens.filter { (_, otherColor, otherProgress) ->
+            when (otherProgress) {
+                in 0..MAIN_TRACK_LAST_PROGRESS ->
+                    token.progress in 0..MAIN_TRACK_LAST_PROGRESS &&
+                        ((startIndex(otherColor) + otherProgress) % 52) ==
                         ((ownerStart + token.progress) % 52)
-                other.progress in 51 until HOME_FINISH_PROGRESS &&
-                    token.progress in 51 until HOME_FINISH_PROGRESS ->
-                    other.color == owner && other.progress == token.progress
+                in 51 until HOME_FINISH_PROGRESS ->
+                    token.progress in 51 until HOME_FINISH_PROGRESS &&
+                        otherColor == owner && otherProgress == token.progress
                 else -> false
             }
         }
