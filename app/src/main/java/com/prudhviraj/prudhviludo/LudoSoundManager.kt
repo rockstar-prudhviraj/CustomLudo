@@ -3,8 +3,10 @@ package com.prudhviraj.prudhviludo
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.exp
@@ -13,14 +15,28 @@ import kotlin.random.Random
 
 /**
  * Lightweight synthesized SFX player using AudioTrack (no external audio assets required).
+ * Uses a bounded executor and AudioTrack state guards so rapid taps cannot exhaust native tracks.
  */
 class LudoSoundManager {
 
     private val sampleRate = 44100
     private val isReleased = AtomicBoolean(false)
-    private val executor: ExecutorService = Executors.newFixedThreadPool(4) { runnable ->
-        Thread(runnable, "LudoSfx").apply { isDaemon = true }
-    }
+    private val minBufferBytes: Int = runCatching {
+        AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+    }.getOrDefault(0).coerceAtLeast(0)
+    private val executor: ExecutorService = ThreadPoolExecutor(
+        2,
+        2,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(6),
+        { runnable -> Thread(runnable, "LudoSfx").apply { isDaemon = true } },
+        ThreadPoolExecutor.DiscardOldestPolicy(),
+    )
 
     @Volatile
     var enabled: Boolean = true
@@ -152,8 +168,8 @@ class LudoSoundManager {
     }
 
     private fun playBuffer(samples: ShortArray) {
-        if (!enabled || isReleased.get()) return
-        val byteSize = samples.size * 2
+        if (!enabled || isReleased.get() || samples.isEmpty() || minBufferBytes <= 0) return
+        val byteSize = maxOf(samples.size * 2, minBufferBytes)
         val durationMs = (samples.size * 1000L) / sampleRate
 
         try {
@@ -161,7 +177,7 @@ class LudoSoundManager {
                 if (isReleased.get() || !enabled) return@execute
                 var track: AudioTrack? = null
                 try {
-                    track = AudioTrack.Builder()
+                    val created = AudioTrack.Builder()
                         .setAudioAttributes(
                             AudioAttributes.Builder()
                                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -178,9 +194,11 @@ class LudoSoundManager {
                         .setTransferMode(AudioTrack.MODE_STATIC)
                         .setBufferSizeInBytes(byteSize)
                         .build()
+                    track = created
 
-                    track.write(samples, 0, samples.size)
-                    track.play()
+                    if (created.state != AudioTrack.STATE_INITIALIZED) return@execute
+                    if (created.write(samples, 0, samples.size) <= 0) return@execute
+                    created.play()
                     Thread.sleep(durationMs + 50L)
                 } catch (_: InterruptedException) {
                     // Shutdown requested; exit quietly.
@@ -198,7 +216,7 @@ class LudoSoundManager {
                 }
             }
         } catch (_: Throwable) {
-            // Executor already shut down.
+            // Executor already shut down or saturated.
         }
     }
 }

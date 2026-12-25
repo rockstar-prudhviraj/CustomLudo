@@ -4,9 +4,18 @@
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep enum names and valueOf/values for SharedPreferences & JSON serialization
+-keepclassmembers enum com.prudhviraj.prudhviludo.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# Preserve enum constants used as persisted keys/IDs
+-keep enum com.prudhviraj.prudhviludo.PlayerColor { *; }
+-keep enum com.prudhviraj.prudhviludo.SeatType { *; }
+-keep enum com.prudhviraj.prudhviludo.AppLanguage { *; }
+-keep enum com.prudhviraj.prudhviludo.BoardSkin { *; }
+-keep enum com.prudhviraj.prudhviludo.DiceSkin { *; }
+-keep enum com.prudhviraj.prudhviludo.TokenSkin { *; }
+-keep enum com.prudhviraj.prudhviludo.PetCompanion { *; }
+-keep enum com.prudhviraj.prudhviludo.SnakesLayout { *; }

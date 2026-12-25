@@ -133,9 +133,18 @@ class LudoMusicPlayer {
     }
 
     private fun buildLoopingTrack(): AudioTrack? {
+        var audioTrack: AudioTrack? = null
         return try {
             val samples = synthesizeLoop()
-            val audioTrack = AudioTrack.Builder()
+            if (samples.isEmpty()) return null
+            val minBufferBytes = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            if (minBufferBytes <= 0) return null
+            val bufferBytes = maxOf(samples.size * 2, minBufferBytes)
+            val created = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_GAME)
@@ -150,14 +159,31 @@ class LudoMusicPlayer {
                         .build()
                 )
                 .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(samples.size * 2)
+                .setBufferSizeInBytes(bufferBytes)
                 .build()
+            audioTrack = created
 
-            audioTrack.write(samples, 0, samples.size)
-            audioTrack.setLoopPoints(0, samples.size, -1)
-            audioTrack.setVolume(0.55f)
-            audioTrack
+            if (created.state != AudioTrack.STATE_INITIALIZED) {
+                created.release()
+                return null
+            }
+            val written = created.write(samples, 0, samples.size)
+            if (written <= 0) {
+                created.release()
+                return null
+            }
+            val loopResult = created.setLoopPoints(0, written, -1)
+            if (loopResult != AudioTrack.SUCCESS) {
+                created.release()
+                return null
+            }
+            created.setVolume(0.55f)
+            created
         } catch (_: Throwable) {
+            try {
+                audioTrack?.release()
+            } catch (_: Throwable) {
+            }
             null
         }
     }
@@ -241,7 +267,7 @@ class LudoMusicPlayer {
         }
 
         // Subtle loop boundary fade so there's never a click at the wrap point
-        val fadeSamples = (sampleRate * 0.025).toInt()
+        val fadeSamples = (sampleRate * 0.025).toInt().coerceIn(1, (totalSamples / 2).coerceAtLeast(1))
         val output = ShortArray(totalSamples)
         for (i in 0 until totalSamples) {
             val fadeIn = if (i < fadeSamples) i.toDouble() / fadeSamples else 1.0

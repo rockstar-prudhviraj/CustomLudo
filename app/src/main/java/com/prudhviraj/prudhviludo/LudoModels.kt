@@ -71,9 +71,14 @@ data class LudoUiState(
     val winners: List<PlayerColor> = emptyList(),
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = true,
     val showTutorial: Boolean = true,
     val isGameStarted: Boolean = false,
-    val celebrationEvent: CelebrationEvent? = null
+    val matchModeLabel: String = "Pass N Play • 4P",
+    val isRushPace: Boolean = false,
+    val activeTournamentMatchId: Int? = null,
+    val celebrationEvent: CelebrationEvent? = null,
+    val hapticEventId: Long = 0L,
 ) {
     val currentSeatType: SeatType
         get() = seatTypes[currentTurn] ?: SeatType.HUMAN

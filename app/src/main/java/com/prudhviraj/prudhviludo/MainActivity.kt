@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     val viewModel: LudoViewModel = viewModel()
-                    LudoKingScreen(viewModel = viewModel)
+                    PrudhviLudoAppRoot(viewModel = viewModel)
                 }
             }
         }

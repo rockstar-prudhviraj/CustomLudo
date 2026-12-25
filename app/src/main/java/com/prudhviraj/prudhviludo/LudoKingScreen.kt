@@ -82,7 +82,7 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
-private val RainbowStops = listOf(
+internal val RainbowStops = listOf(
     Color(0xFFFF1744), // Red
     Color(0xFFFF9100), // Orange
     Color(0xFFFFEA00), // Yellow
@@ -94,13 +94,13 @@ private val RainbowStops = listOf(
     Color(0xFFFF1744), // Wrap back to Red
 )
 
-private val RoyalGold = Color(0xFFFFD54F)
-private val DeepGold = Color(0xFFF59E0B)
-private val RoyalNavyTop = Color(0xFF0A2463)
-private val RoyalNavyMid = Color(0xFF1543A1)
-private val RoyalNavyBottom = Color(0xFF081A45)
+internal val RoyalGold = Color(0xFFFFD54F)
+internal val DeepGold = Color(0xFFF59E0B)
+internal val RoyalNavyTop = Color(0xFF0A2463)
+internal val RoyalNavyMid = Color(0xFF1543A1)
+internal val RoyalNavyBottom = Color(0xFF081A45)
 
-private fun contrastingText(background: Color): Color =
+internal fun contrastingText(background: Color): Color =
     if ((background == PlayerColor.YELLOW.primary) || (background == RoyalGold)) {
         Color(0xFF111827)
     } else {
@@ -110,7 +110,14 @@ private fun contrastingText(background: Color): Color =
 @Composable
 fun LudoKingScreen(
     viewModel: LudoViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    embeddedInHub: Boolean = false,
+    boardSkin: BoardSkin = BoardSkin.CLASSIC,
+    diceSkin: DiceSkin = DiceSkin.CLASSIC,
+    tokenSkin: TokenSkin = TokenSkin.CLASSIC_PIN,
+    pet: PetCompanion = PetCompanion.NONE,
+    onExitToHome: (() -> Unit)? = null,
+    onSaveGame: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -232,23 +239,11 @@ fun LudoKingScreen(
     }
 
     var renameTarget by remember { mutableStateOf<PlayerColor?>(null) }
+    var showMatchMenu by remember { mutableStateOf(false) }
+    var showQuickRules by remember { mutableStateOf(false) }
+    var showExitConfirm by remember { mutableStateOf(false) }
 
-    // Outer animated Rainbow Border wrapping the entire app
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(rainbowBrush)
-            .padding(5.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(bgBrush)
-            .border(1.5.dp, RoyalGold.copy(alpha = 0.7f), RoundedCornerShape(22.dp))
-    ) {
-        // Subtle floating royal sparkles in the background
-        FloatingSparklesOverlay(
-            phase = rainbowPhase,
-            modifier = Modifier.fillMaxSize()
-        )
-
+    val screenContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -257,7 +252,7 @@ fun LudoKingScreen(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Prudhvi Ludo Royal Header
+            // In-Match Royal Header with Top-Left Menu (≡), Pet Badge, and Rules Info (i)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -268,26 +263,39 @@ fun LudoKingScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    CrownIcon(
-                        modifier = Modifier.size(34.dp),
-                        primaryColor = RoyalGold,
-                        outlineColor = DeepGold
-                    )
+                    Surface(
+                        onClick = { showMatchMenu = true },
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF0E2A6E).copy(alpha = 0.85f),
+                        border = BorderStroke(1.2.dp, RoyalGold.copy(alpha = 0.75f)),
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("≡", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = RoyalGold)
+                        }
+                    }
                     Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Text(
+                                text = "PRUDHVI LUDO",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp,
+                                color = RoyalGold
+                            )
+                            if (pet != PetCompanion.NONE) {
+                                Text(text = pet.emoji, fontSize = 15.sp)
+                            }
+                        }
                         Text(
-                            text = "PRUDHVI LUDO",
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp,
-                            color = RoyalGold
-                        )
-                        Text(
-                            text = "Custom Rules • ${boardTheme.name} (?)",
+                            text = "${state.matchModeLabel} • ${boardSkin.label}",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { viewModel.showTutorial() }
                         )
                     }
                 }
@@ -295,6 +303,17 @@ fun LudoKingScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Surface(
+                        onClick = { showQuickRules = true },
+                        shape = CircleShape,
+                        color = Color(0xFF0E2A6E).copy(alpha = 0.85f),
+                        border = BorderStroke(1.2.dp, RoyalGold.copy(alpha = 0.75f)),
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("i", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = RoyalGold)
+                        }
+                    }
                     CompactTogglePill(
                         label = if (state.musicEnabled) "♪ ON" else "♪ OFF",
                         active = state.musicEnabled,
@@ -304,19 +323,6 @@ fun LudoKingScreen(
                         active = state.soundEnabled,
                         onClick = { viewModel.toggleSound() }
                     )
-                    OutlinedButton(
-                        onClick = { viewModel.resetGame() },
-                        border = BorderStroke(1.5.dp, RoyalGold),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color(0xFF0E2A6E).copy(alpha = 0.7f),
-                            contentColor = RoyalGold
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.height(34.dp)
-                    ) {
-                        Text("Reset", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
 
@@ -380,6 +386,8 @@ fun LudoKingScreen(
                     state = state,
                     legalTokenIds = activeHumanLegalIds,
                     pulseScale = pulseScale,
+                    boardSkin = boardSkin,
+                    tokenSkin = tokenSkin,
                     onTokenTapped = { tokenId -> viewModel.moveToken(tokenId) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -517,6 +525,7 @@ fun LudoKingScreen(
                             value = state.diceValue,
                             isRolling = state.isRolling,
                             accentColor = state.currentTurn.primary,
+                            diceSkin = diceSkin,
                             modifier = Modifier
                                 .size(58.dp)
                                 .rotate(if (state.isRolling) diceShakeAngle else 0f)
@@ -752,11 +761,78 @@ fun LudoKingScreen(
             )
         }
 
-        if (state.showTutorial) {
+        if (showMatchMenu) {
+            InMatchMenuDialog(
+                title = "Match Menu",
+                soundEnabled = state.soundEnabled,
+                musicEnabled = state.musicEnabled,
+                vibrationEnabled = state.vibrationEnabled,
+                showSaveOption = onSaveGame != null && state.activeTournamentMatchId == null,
+                rainbowBrush = rainbowBrush,
+                onToggleSound = { viewModel.toggleSound() },
+                onToggleMusic = { viewModel.toggleMusic() },
+                onToggleVibration = { viewModel.toggleVibration() },
+                onSaveGame = { onSaveGame?.invoke() },
+                onRestart = { viewModel.resetGame() },
+                onRequestExit = {
+                    if (onExitToHome != null) {
+                        showExitConfirm = true
+                    } else {
+                        viewModel.stopGame()
+                    }
+                },
+                onDismiss = { showMatchMenu = false },
+            )
+        }
+
+        if (showQuickRules) {
+            QuickRulesDialog(
+                isSnakesAndLadders = false,
+                rainbowBrush = rainbowBrush,
+                onOpenFullTutorial = { viewModel.showTutorial() },
+                onDismiss = { showQuickRules = false },
+            )
+        }
+
+        if (showExitConfirm && onExitToHome != null) {
+            ExitConfirmDialog(
+                rainbowBrush = rainbowBrush,
+                showSaveHint = state.activeTournamentMatchId == null,
+                onConfirmExit = {
+                    showExitConfirm = false
+                    onExitToHome()
+                },
+                onDismiss = { showExitConfirm = false },
+            )
+        }
+
+        if (!embeddedInHub && state.showTutorial) {
             TutorialDialog(
                 rainbowBrush = rainbowBrush,
                 onDismiss = { viewModel.dismissTutorial() }
             )
+        }
+    }
+
+    if (embeddedInHub) {
+        Box(modifier = modifier.fillMaxSize()) {
+            screenContent()
+        }
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(rainbowBrush)
+                .padding(5.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(bgBrush)
+                .border(1.5.dp, RoyalGold.copy(alpha = 0.7f), RoundedCornerShape(22.dp))
+        ) {
+            FloatingSparklesOverlay(
+                phase = rainbowPhase,
+                modifier = Modifier.fillMaxSize()
+            )
+            screenContent()
         }
     }
 }
@@ -1104,7 +1180,7 @@ private val TutorialSteps = listOf(
 )
 
 @Composable
-private fun TutorialDialog(
+internal fun TutorialDialog(
     rainbowBrush: Brush,
     onDismiss: () -> Unit
 ) {
@@ -1295,7 +1371,7 @@ private fun TutorialDialog(
 }
 
 @Composable
-private fun FloatingSparklesOverlay(
+internal fun FloatingSparklesOverlay(
     phase: Float,
     modifier: Modifier = Modifier
 ) {
@@ -1376,16 +1452,19 @@ private fun LudoBoardCanvas(
     legalTokenIds: Set<Int>,
     pulseScale: Float,
     onTokenTapped: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    boardSkin: BoardSkin = BoardSkin.CLASSIC,
+    tokenSkin: TokenSkin = TokenSkin.CLASSIC_PIN,
 ) {
     Canvas(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color.White)
+            .background(boardSkin.boardSurface)
             .pointerInput(state.tokens, state.currentTurn, legalTokenIds) {
                 detectTapGestures { tapOffset ->
                     if (legalTokenIds.isEmpty()) return@detectTapGestures
                     val cell = min(size.width, size.height) / 15f
+                    if (cell <= 0f) return@detectTapGestures
                     val hitRadius = cell * 0.95f
                     val tapped = state.tokens
                         .filter { it.color == state.currentTurn && it.id in legalTokenIds }
@@ -1402,7 +1481,8 @@ private fun LudoBoardCanvas(
     ) {
         val boardPx = min(size.width, size.height)
         val cell = boardPx / 15f
-        val lineColor = Color(0xFF334155).copy(alpha = 0.5f)
+        if (cell <= 0f) return@Canvas
+        val lineColor = boardSkin.lineColor.copy(alpha = 0.55f)
 
         // 1. Classic 4 Corner Yards (Red, Green, Blue, Yellow)
         drawCornerYard(0, 0, PlayerColor.RED.primary, cell)
@@ -1433,7 +1513,7 @@ private fun LudoBoardCanvas(
             val cellSize = Size(cell, cell)
             val fill = startCellColors[idx]
                 ?: extraHomeCells[cellCoord]
-                ?: Color(0xFFFFFEFA)
+                ?: boardSkin.trackTile
 
             drawRect(color = fill, topLeft = topLeft, size = cellSize)
             drawRect(
@@ -1528,45 +1608,12 @@ private fun LudoBoardCanvas(
                 )
             }
 
-            // Drop shadow
-            drawCircle(
-                color = Color.Black.copy(alpha = 0.32f),
-                radius = radius,
-                center = center + Offset(0f, cell * 0.06f)
-            )
-            // Base rim
-            drawCircle(
-                color = if (isLegal) RoyalGold else Color.White,
-                radius = radius,
-                center = center
-            )
-            // Inner colored dome
-            drawCircle(
-                color = token.color.primary,
-                radius = radius * 0.82f,
-                center = center
-            )
-            // Dark crisp outline for Yellow contrast
-            if (token.color == PlayerColor.YELLOW) {
-                drawCircle(
-                    color = Color(0xFF713F12).copy(alpha = 0.7f),
-                    radius = radius * 0.82f,
-                    center = center,
-                    style = Stroke(width = cell * 0.035f)
-                )
-            }
-            // Inner pin ring
-            drawCircle(
-                color = Color.White.copy(alpha = 0.65f),
-                radius = radius * 0.46f,
+            drawTokenWithSkin(
                 center = center,
-                style = Stroke(width = cell * 0.04f)
-            )
-            // Glossy highlight dot
-            drawCircle(
-                color = Color.White.copy(alpha = 0.6f),
-                radius = radius * 0.24f,
-                center = center - Offset(radius * 0.25f, radius * 0.26f)
+                radius = radius,
+                color = token.color.primary,
+                skin = tokenSkin,
+                isLegal = isLegal,
             )
         }
     }
@@ -1682,7 +1729,7 @@ private fun DrawScope.drawStar(
 }
 
 @Composable
-private fun CrownIcon(
+internal fun CrownIcon(
     primaryColor: Color,
     outlineColor: Color,
     modifier: Modifier = Modifier
@@ -1699,7 +1746,7 @@ private fun CrownIcon(
     }
 }
 
-private fun DrawScope.drawCrownShape(
+internal fun DrawScope.drawCrownShape(
     center: Offset,
     width: Float,
     height: Float,
@@ -1725,21 +1772,23 @@ private fun DrawScope.drawCrownShape(
 }
 
 @Composable
-private fun DiceFace(
+internal fun DiceFace(
     value: Int,
     isRolling: Boolean,
     accentColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    diceSkin: DiceSkin = DiceSkin.CLASSIC,
 ) {
+    val borderColor = diceSkin.rimOverride ?: accentColor
     Canvas(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFFFFFFF), Color(0xFFE2E8F0))
+                    listOf(diceSkin.faceTop, diceSkin.faceBottom)
                 )
             )
-            .border(3.dp, accentColor, RoundedCornerShape(12.dp))
+            .border(3.dp, borderColor, RoundedCornerShape(12.dp))
     ) {
         val w = size.width
         val h = size.height
@@ -1771,7 +1820,7 @@ private fun DiceFace(
             )
         }
 
-        val pipColor = if (isRolling) accentColor.copy(alpha = 0.65f) else Color(0xFF0F172A)
+        val pipColor = if (isRolling) diceSkin.pipColor.copy(alpha = 0.65f) else diceSkin.pipColor
         pips.forEach { pos ->
             drawCircle(color = pipColor, radius = pipRadius, center = pos)
         }
