@@ -1,7 +1,7 @@
 # Privacy Policy for Prudhvi Ludo
 
-**Effective date:** December 25, 2026  
-**App name:** Prudhvi Ludo (`com.prudhviraj.prudhviludo`)  
+**Effective date:** December 26, 2026  
+**App name:** Prudhvi Ludo (`com.prudhviraj.prudhviludo`, v2.0)  
 **Developer:** Prudhvi Raj Lanke (`@rockstar-prudhviraj`)
 
 ## Summary
@@ -10,8 +10,8 @@
 
 ## Data Collection & Usage
 
-- **Personal Information:** None collected. No account registration, email, phone number, or login is required.
-- **In-Game Customizations:** Custom player display names and selected avatar emblems stay locally on your device during gameplay and are never transmitted off-device.
+- **Personal Information:** None collected. No account registration, email, phone number, chat, or login is required.
+- **Local App Storage:** Custom player display names, avatar emblems, language/audio/vibration/notification preferences, simulated offline coins and diamonds, unlocked themes/dice/tokens/pets, daily quest/season pass progress, and saved offline matches are stored strictly on your device in local app preferences (`SharedPreferences`) and are never transmitted off-device.
 - **Analytics & Tracking:** None. This app contains no analytics SDKs, crash reporters, advertising networks, or tracking technologies.
 - **Internet & Network Access:** None. The app does not request the `INTERNET` permission and operates entirely offline.
 
