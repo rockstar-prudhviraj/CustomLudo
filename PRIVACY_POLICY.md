@@ -1,7 +1,7 @@
 # Privacy Policy for Prudhvi Ludo
 
 **Effective date:** December 25, 2026  
-**App name:** Prudhvi Ludo (`com.prudhviraj.ludo`)  
+**App name:** Prudhvi Ludo (`com.prudhviraj.prudhviludo`)  
 **Developer:** Prudhvi Raj Lanke (`@rockstar-prudhviraj`)
 
 ## Summary
@@ -34,4 +34,4 @@ If future updates introduce new features that affect privacy (such as online mul
 ## Contact
 
 If you have any questions about this Privacy Policy, please open an issue at:  
-https://github.com/rockstar-prudhviraj/CustomLudo/issues
+https://github.com/rockstar-prudhviraj/PrudhviLudo/issues

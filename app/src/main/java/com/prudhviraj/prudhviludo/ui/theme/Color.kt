@@ -1,4 +1,4 @@
-package com.example.customludo.ui.theme
+package com.prudhviraj.prudhviludo.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

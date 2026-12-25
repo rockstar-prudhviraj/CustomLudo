@@ -17,11 +17,11 @@ val hasReleaseSigning = keystorePropertiesFile.isFile &&
     }
 
 android {
-    namespace = "com.example.customludo"
+    namespace = "com.prudhviraj.prudhviludo"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.prudhviraj.ludo"
+        applicationId = "com.prudhviraj.prudhviludo"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

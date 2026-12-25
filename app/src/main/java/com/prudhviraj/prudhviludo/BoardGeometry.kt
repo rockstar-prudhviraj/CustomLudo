@@ -1,4 +1,4 @@
-package com.example.customludo
+package com.prudhviraj.prudhviludo
 
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.PI

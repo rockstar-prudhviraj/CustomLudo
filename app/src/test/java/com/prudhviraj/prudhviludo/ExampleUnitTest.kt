@@ -1,4 +1,4 @@
-package com.example.customludo
+package com.prudhviraj.prudhviludo
 
 import org.junit.Test
 

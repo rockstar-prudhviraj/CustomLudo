@@ -1,4 +1,4 @@
-package com.example.customludo
+package com.prudhviraj.prudhviludo
 
 import android.media.AudioAttributes
 import android.media.AudioFormat

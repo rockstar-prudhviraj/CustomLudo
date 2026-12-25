@@ -1,4 +1,4 @@
-package com.example.customludo
+package com.prudhviraj.prudhviludo
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

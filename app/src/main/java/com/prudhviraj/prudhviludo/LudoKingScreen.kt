@@ -1,4 +1,4 @@
-package com.example.customludo
+package com.prudhviraj.prudhviludo
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -250,7 +250,7 @@ fun LudoKingScreen(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Ludo King Royal Header
+            // Prudhvi Ludo Royal Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -434,7 +434,7 @@ fun LudoKingScreen(
                 }
             }
 
-            // Glossy Ludo King Dice & Turn Control Dock
+            // Glossy Prudhvi Ludo Dice & Turn Control Dock
             val canRoll = !state.isRolling && !state.hasRolledThisTurn && !state.isCurrentTurnBot && !gameOver
             Box(
                 modifier = Modifier

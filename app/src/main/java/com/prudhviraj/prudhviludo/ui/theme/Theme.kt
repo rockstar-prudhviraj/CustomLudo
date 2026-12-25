@@ -1,4 +1,4 @@
-package com.example.customludo.ui.theme
+package com.prudhviraj.prudhviludo.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -33,7 +33,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun CustomLudoTheme(
+fun PrudhviLudoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
